@@ -1,0 +1,133 @@
+server:
+  port: 15555
+  servlet:
+    context-path: /shop
+  domain: http://localhost:5501
+  domain-ip: http://127.0.0.1:5501
+
+spring:
+
+  cache:
+    type: redis
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+    mongodb:
+      uri: mongodb://root:root@localhost:27017/shop_app?authSource=admin
+      auto-index-creation: true
+
+  datasource:
+    url: jdbc:mysql://localhost:3307/kynghephanmem?serverTimezone=Asia/Ho_Chi_Minh
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: Asia/Ho_Chi_Minh
+    database-platform: org.hibernate.dialect.MySQLDialect
+
+  #file
+  web:
+    resources:
+      static-locations: classpath:/static/
+  servlet:
+    multipart:
+      max-file-size: ${app.file.max-size}
+      max-request-size: ${app.file.max-size}
+
+
+  #Tool: kafka,...
+  kafka:
+    bootstrap-servers: localhost:9094
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: shop-app-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+
+  outbound:
+    google:
+      client-id: ${CLIENT-ID}
+      client-secret: ${CLIENT-SECRET}
+      redirect-uri: "http://127.0.0.1:5501/pages/auth/authenticate.html"
+
+#Security
+jwt:
+  singerKey: ${SINGER-KEY}
+  valid-duration: 604800 #in second (7 day) hiệu lực token
+  refreshable-duration: 864000 # 10day thời gian mà token cũ có thể ra hạn( còn 3 ngày để gia hạn)
+  link-reset-password: http://127.0.0.1:5501/pages/auth/reset-password.html?
+
+
+event:
+  notification:
+    url: https://api.resend.com
+    email-send: noreply@dev.duytran.store
+    key: ${RESEND-KEY}
+
+app:
+  file:
+    storage-dir: src/main/resources/static/img
+    download-prefix: http://localhost:15555/shop/file/media/download/
+    max-size: 100MB
+    allowed-extensions: jpg,jpeg,png,gif,webp
+
+  sepay:
+    apiKey: ${SEPAY-KEY}
+    accountNumber: 0862692938
+    bankName: VPBank
+    accountName: TRAN VAN DUY
+    prefixContent: DH
+    suffixContent: TVD
+
+    qrCode:
+      url: https://qr.sepay.vn/img
+
+logging:
+  level:
+    org.springframework.data.redis.core.RedisTemplate: DEBUG
+    org.springframework.data.mongodb.core.MongoTemplate: DEBUG
+    root: INFO
+    com.duytranth28_38: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.transaction: DEBUG
+
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr([%thread]){blue} %clr(%-5level){highlight} %clr(%logger{50})
+    {cyan} %clr(:){faint} %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+    dateformat: "yyyy-MM-dd HH:mm:ss.SSS"
+
+  file:
+    name: logs/duytrans-shop.log
+    path: logs/
+
+  logback:
+    rollingpolicy:
+      file-name-pattern: "logs/duytrans-shop-%d{yyyy-MM-dd}.%i.log.gz"
+      max-file-size: 50MB
+      max-history: 30
+      total-size-cap: 500MB
+      clean-history-on-start: true
+
+  charset:
+    console: UTF-8
+    file: UTF-8
+
+

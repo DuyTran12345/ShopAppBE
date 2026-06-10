@@ -1,0 +1,186 @@
+package com.duytranth28_38.ShopApp.utils.email.order;
+
+import com.duytranth28_38.ShopApp.entity.OrderDetailsEntity;
+import com.duytranth28_38.ShopApp.entity.OrderEntity;
+import com.duytranth28_38.ShopApp.entity.UserEntity;
+
+import java.time.LocalDateTime;
+
+public class EmailOrderCreationBase {
+    private static EmailOrderCreationBase uniqueInstance;
+
+    private EmailOrderCreationBase() {}
+
+    public static EmailOrderCreationBase getInstance() {
+        if (uniqueInstance == null) {
+            uniqueInstance = new EmailOrderCreationBase();
+        }
+        return uniqueInstance;
+    }
+
+    public final String SUBJECT = "Đơn hàng mới được khởi tạo";
+
+    public String body(UserEntity user, OrderEntity order) {
+        StringBuilder body = new StringBuilder();
+
+        // Header
+        body.append("<!DOCTYPE html>")
+                .append("<html>")
+                .append("<head>")
+                .append("<meta charset='UTF-8'>")
+                .append("<style>")
+                .append("body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }")
+                .append(".container { max-width: 600px; margin: 0 auto; padding: 20px; }")
+                .append(".header { background-color: #f4f4f4; padding: 20px; text-align: center; }")
+                .append(".content { padding: 20px; }")
+                .append(".order-info { background-color: #f9f9f9; padding: 15px; margin: 10px 0; border-left: 4px solid #007bff; }")
+                .append(".order-details { margin: 20px 0; }")
+                .append("table { width: 100%; border-collapse: collapse; margin: 10px 0; }")
+                .append("th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }")
+                .append("th { background-color: #f2f2f2; }")
+                .append(".total-row { font-weight: bold; background-color: #f0f8ff; }")
+                .append(".footer { background-color: #f4f4f4; padding: 15px; text-align: center; margin-top: 20px; }")
+                .append("</style>")
+                .append("</head>")
+                .append("<body>");
+
+        // Container
+        body.append("<div class='container'>");
+
+        // Header
+        body.append("<div class='header'>")
+                .append("<h2>XÁC NHẬN ĐƠN HÀNG</h2>")
+                .append("</div>");
+
+        // Content
+        body.append("<div class='content'>");
+
+        // Greeting
+        String fullName = (user.getFirstName() != null ? user.getFirstName() : "") + " " +
+                (user.getLastName() != null ? user.getLastName() : "");
+        fullName = fullName.trim();
+        if (fullName.isEmpty()) {
+            fullName = user.getUsername();
+        }
+
+        body.append("<p><strong>Xin chào: ").append(user.getUsername())
+                .append(" - ").append(fullName).append("</strong></p>");
+
+        // Order confirmation
+        body.append("<p>Bạn đã đặt đơn hàng <strong>#").append(order.getId())
+                .append("</strong> vào lúc <strong>").append(formatDateTime(order.getCreatedTime()))
+                .append("</strong></p>");
+
+        // Order info box
+        body.append("<div class='order-info'>")
+                .append("<h3>Thông tin đơn hàng:</h3>")
+                .append("<p><strong>Mã đơn hàng:</strong> #").append(order.getId()).append("</p>")
+                .append("<p><strong>Trạng thái:</strong> Chưa thanh toán</p>")
+                .append("<p><strong>Địa chỉ giao hàng:</strong> ").append(order.getShippingAddress() != null ? order.getShippingAddress() : "Chưa có").append("</p>")
+                .append("<p><strong>Phương thức vận chuyển:</strong> ").append(order.getShippingMethod() != null ? order.getShippingMethod() : "Chưa có").append("</p>")
+                .append("<p><strong>Phương thức thanh toán:</strong> ").append(order.getPaymentMethod() != null ? order.getPaymentMethod().getName() : "Chưa có").append("</p>")
+                .append("<p><strong>Hạn thanh toán:</strong> ").append(formatDateTime(order.getPaymentDeadline())).append("</p>");
+
+        if (order.getNote() != null && !order.getNote().isEmpty()) {
+            body.append("<p><strong>Ghi chú:</strong> ").append(order.getNote()).append("</p>");
+        }
+
+        body.append("</div>");
+
+        // Order details table
+        body.append("<div class='order-details'>")
+                .append("<h3>Chi tiết đơn hàng:</h3>")
+                .append("<table>")
+                .append("<thead>")
+                .append("<tr>")
+                .append("<th>Sản phẩm</th>")
+                .append("<th>Số lượng</th>")
+                .append("<th>Đơn giá</th>")
+                .append("<th>Thành tiền</th>")
+                .append("</tr>")
+                .append("</thead>")
+                .append("<tbody>");
+
+        // Order items
+        if (order.getOrderDetails() != null && !order.getOrderDetails().isEmpty()) {
+            for (OrderDetailsEntity detail : order.getOrderDetails()) {
+                body.append("<tr>")
+                        .append("<td>").append(detail.getProduct().getName() != null ? detail.getProduct().getName() : "Sản phẩm #" + detail.getProduct().getId()).append("</td>")
+                        .append("<td>").append(detail.getQuantity()).append("</td>")
+                        .append("<td>").append(formatCurrency(detail.getProduct().getPrice())).append("</td>")
+                        .append("<td>").append(formatCurrency(detail.getSubtotal())).append("</td>")
+                        .append("</tr>");
+            }
+        }
+
+        // Summary rows
+        body.append("<tr>")
+                .append("<td colspan='3'><strong>Tạm tính:</strong></td>")
+                .append("<td><strong>").append(formatCurrency(order.getSubtotal())).append("</strong></td>")
+                .append("</tr>");
+
+        if (order.getShippingFee() != null && order.getShippingFee() > 0) {
+            body.append("<tr>")
+                    .append("<td colspan='3'><strong>Phí vận chuyển:</strong></td>")
+                    .append("<td><strong>").append(formatCurrency(order.getShippingFee())).append("</strong></td>")
+                    .append("</tr>");
+        }
+
+        if (order.getDiscountAmount() != null && order.getDiscountAmount() > 0) {
+            body.append("<tr>")
+                    .append("<td colspan='3'><strong>Giảm giá");
+            if (order.getCoupon() != null) {
+                body.append(" (").append(order.getCoupon().getCode()).append(")");
+            }
+            body.append(":</strong></td>")
+                    .append("<td><strong style='color: #dc3545;'>-").append(formatCurrency(order.getDiscountAmount())).append("</strong></td>")
+                    .append("</tr>");
+        }
+
+        body.append("<tr class='total-row'>")
+                .append("<td colspan='3'><strong>TỔNG CỘNG:</strong></td>")
+                .append("<td><strong style='color: #007bff; font-size: 18px;'>").append(formatCurrency(order.getTotalAmount())).append("</strong></td>")
+                .append("</tr>");
+
+        body.append("</tbody>")
+                .append("</table>")
+                .append("</div>");
+
+        // Payment status
+        body.append("<div class='order-info'>")
+                .append("<p style='color: #dc3545;'><strong>⚠ Đơn hàng chưa được thanh toán</strong></p>")
+                .append("<p>Vui lòng thanh toán trước ngày: <strong>").append(formatDateTime(order.getPaymentDeadline())).append("</strong></p>")
+                .append("</div>");
+
+        // Thank you message
+        body.append("<p>Cảm ơn bạn đã tin tưởng và mua hàng tại cửa hàng của chúng tôi!</p>")
+                .append("<p>Nếu có bất kỳ thắc mắc nào, vui lòng liên hệ với chúng tôi qua email hoặc hotline.</p>");
+
+        // Close content and container
+        body.append("</div>");
+
+        // Footer
+        body.append("<div class='footer'>")
+                .append("<p><strong>ShopApp</strong></p>")
+                .append("<p>Email: support@shopapp.com | Hotline: 1900-xxxx</p>")
+                .append("<p><em>Đây là email tự động, vui lòng không reply email này.</em></p>")
+                .append("</div>");
+
+        body.append("</div>");
+
+        // Close HTML
+        body.append("</body></html>");
+
+        return body.toString();
+    }
+
+    private String formatDateTime(LocalDateTime dateTime) {
+        if (dateTime == null) return "Chưa có";
+        return dateTime.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
+    }
+
+    private String formatCurrency(Double amount) {
+        if (amount == null) return "0 ₫";
+        return String.format("%,.0f ₫", amount);
+    }
+}
